@@ -1,0 +1,76 @@
+<!doctype html>
+<html>
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>Admin - Virtual Representative</title>
+	<style>
+		body { font-family: system-ui, Arial, sans-serif; margin: 20px; max-width: 900px; }
+		label { display:block; margin-top: 10px; font-weight: 600; }
+		input[type=text], textarea { width: 100%; padding: 8px; margin-top: 4px; }
+		button { margin-top: 12px; padding: 8px 12px; }
+		.section { border: 1px solid #ddd; padding: 16px; border-radius: 8px; margin-top: 16px; }
+	</style>
+</head>
+<body>
+	<h1>Admin Setup</h1>
+	<div class="section">
+		<h2>Configuration</h2>
+		<label>LOCAL_API_BASE</label>
+		<input id="LOCAL_API_BASE" type="text" />
+		<label>LOCAL_MODEL_NAME</label>
+		<input id="LOCAL_MODEL_NAME" type="text" />
+		<label>OLLAMA_LOCAL_API_BASE</label>
+		<input id="OLLAMA_LOCAL_API_BASE" type="text" />
+		<label>EMBEDDING_MODEL_NAME</label>
+		<input id="EMBEDDING_MODEL_NAME" type="text" />
+		<label>SYSTEM_PROMPT</label>
+		<textarea id="SYSTEM_PROMPT" rows="4"></textarea>
+		<button id="saveBtn">Save</button>
+		<span id="saveStatus"></span>
+	</div>
+	<div class="section">
+		<h2>Index Knowledge (PDF or TXT)</h2>
+		<input id="fileInput" type="file" accept=".pdf,.txt,text/plain,application/pdf" />
+		<button id="uploadBtn">Upload & Index</button>
+		<div id="uploadStatus"></div>
+	</div>
+	<script>
+	async function loadConfig() {
+		const res = await fetch('/api/config');
+		const cfg = await res.json();
+		document.getElementById('LOCAL_API_BASE').value = cfg.LOCAL_API_BASE;
+		document.getElementById('LOCAL_MODEL_NAME').value = cfg.LOCAL_MODEL_NAME;
+		document.getElementById('OLLAMA_LOCAL_API_BASE').value = cfg.OLLAMA_LOCAL_API_BASE;
+		document.getElementById('EMBEDDING_MODEL_NAME').value = cfg.EMBEDDING_MODEL_NAME;
+		document.getElementById('SYSTEM_PROMPT').value = cfg.SYSTEM_PROMPT;
+	}
+	document.getElementById('saveBtn').addEventListener('click', async () => {
+		const body = {
+			LOCAL_API_BASE: document.getElementById('LOCAL_API_BASE').value,
+			LOCAL_MODEL_NAME: document.getElementById('LOCAL_MODEL_NAME').value,
+			OLLAMA_LOCAL_API_BASE: document.getElementById('OLLAMA_LOCAL_API_BASE').value,
+			EMBEDDING_MODEL_NAME: document.getElementById('EMBEDDING_MODEL_NAME').value,
+			SYSTEM_PROMPT: document.getElementById('SYSTEM_PROMPT').value,
+		};
+		const res = await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+		if (res.ok) {
+			document.getElementById('saveStatus').textContent = 'Saved!';
+		} else {
+			document.getElementById('saveStatus').textContent = 'Save failed';
+		}
+	});
+	document.getElementById('uploadBtn').addEventListener('click', async () => {
+		const f = document.getElementById('fileInput').files[0];
+		if (!f) { alert('Choose a file first.'); return; }
+		const fd = new FormData();
+		fd.append('file', f);
+		document.getElementById('uploadStatus').textContent = 'Uploading...';
+		const res = await fetch('/api/index', { method: 'POST', body: fd });
+		const text = await res.text();
+		document.getElementById('uploadStatus').textContent = res.ok ? ('Indexed: ' + text) : ('Failed: ' + text);
+	});
+	loadConfig();
+	</script>
+</body>
+</html>
